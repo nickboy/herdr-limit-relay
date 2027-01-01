@@ -75,10 +75,10 @@ else
 fi
 
 echo "lock hygiene"
-if [ ! -d "$tmp/state/.relay-state.lock" ]; then
-  ok "no lock dir left behind"
+if [ ! -e "$tmp/state/.relay-state.lock" ]; then
+  ok "no lock left behind"
 else
-  bad "stale lock dir remains"
+  bad "stale lock remains"
 fi
 
 echo

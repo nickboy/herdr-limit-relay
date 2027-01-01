@@ -40,9 +40,10 @@ entry=$(jq -nc \
   '{pane:$pane, session_id:$sid, cwd:$cwd, workspace:$ws,
     attempts:0, queued_at:(now|floor)}')
 
-# mkdir is atomic on every POSIX filesystem; safer than flock for portability.
+# noclobber makes bash create the lock file exclusively. Not mkdir: uutils
+# mkdir (Ubuntu 26.04) can let two processes both succeed.
 for _ in $(seq 1 50); do
-  if mkdir "$LOCK" 2>/dev/null; then
+  if ( set -o noclobber; : > "$LOCK" ) 2>/dev/null; then
     # Replace any existing entry for the same session so a repeated limit hit
     # doesn't queue the same session twice.
     if [ -f "$LEDGER" ]; then
@@ -52,7 +53,7 @@ for _ in $(seq 1 50); do
       mv "$tmp" "$LEDGER"
     fi
     printf '%s\n' "$entry" >> "$LEDGER"
-    rmdir "$LOCK"
+    rm -f "$LOCK"
     break
   fi
   sleep 0.1

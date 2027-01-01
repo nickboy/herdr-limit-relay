@@ -36,6 +36,12 @@ jobs:
       - uses: actions/checkout@v4
       - run: ./bin/test-probe.sh
 
+  test-resume:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./bin/test-resume.sh
+
   test-relay-state:
     runs-on: ubuntu-latest
     steps:
