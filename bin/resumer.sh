@@ -134,6 +134,8 @@ resume_in_place() {
 
 # Path 2: the pane is gone (herdr restarted, tab closed, machine rebooted).
 # Create a fresh workspace at the original cwd and resume by session id.
+# Once the agent is up, RESPAWNED_PANE holds its pane so a retry prompts it
+# there instead of starting the same session a second time.
 resume_respawn() {
   local sid="$1" cwd="$2" created root name
 
@@ -154,6 +156,7 @@ resume_respawn() {
     return 1
   fi
 
+  RESPAWNED_PANE="$root"
   log "  respawned $sid as $name in $root"
   "$HERDR" agent prompt "$name" "$RESUME_MESSAGE" \
     --wait --until idle --until "done" --timeout "$TIMEOUT_MS" >/dev/null 2>&1
@@ -192,13 +195,16 @@ resume_one() {
     fi
   else
     log "  pane $pane is gone, respawning"
+    RESPAWNED_PANE=""
     if resume_respawn "$sid" "$cwd"; then
       notify "Claude respawned" "$sid" "done"
       return 0
     fi
+    pane="${RESPAWNED_PANE:-$pane}"
   fi
 
-  requeue "$(jq -c '.attempts = (.attempts // 0) + 1' <<<"$entry")"
+  requeue "$(jq -c --arg pane "$pane" \
+    '.pane = $pane | .attempts = (.attempts // 0) + 1' <<<"$entry")"
   return 1
 }
 
