@@ -49,14 +49,15 @@ preflight() {
 
 with_lock() {
   for _ in $(seq 1 100); do
-    mkdir "$LOCK" 2>/dev/null && return 0
+    ( set -o noclobber; : > "$LOCK" ) 2>/dev/null && return 0
     sleep 0.1
   done
   log "WARN could not acquire ledger lock, skipping this pass"
   return 1
 }
 
-unlock() { rmdir "$LOCK" 2>/dev/null || true; }
+# rmdir clears a stale lock directory left by older versions.
+unlock() { rm -f "$LOCK" 2>/dev/null || rmdir "$LOCK" 2>/dev/null || true; }
 
 # Atomically take the whole ledger and empty it. Failures get requeued.
 drain_ledger() {

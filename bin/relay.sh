@@ -35,19 +35,19 @@ fi
 log() { printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" | tee -a "$LOG"; }
 
 # relay.json is read-modified-written both by the main loop (record) and by
-# the fire-and-forget wait subshells (mark_done). Same mkdir-lock pattern as
+# the fire-and-forget wait subshells (mark_done). Same lock pattern as
 # the ledger in resumer.sh; readers don't need it because writers replace the
 # file atomically via mv.
 with_state_lock() {
   for _ in $(seq 1 100); do
-    mkdir "$RELAY_LOCK" 2>/dev/null && return 0
+    ( set -o noclobber; : > "$RELAY_LOCK" ) 2>/dev/null && return 0
     sleep 0.1
   done
   log "WARN could not acquire relay state lock"
   return 1
 }
 
-unlock_state() { rmdir "$RELAY_LOCK" 2>/dev/null || true; }
+unlock_state() { rm -f "$RELAY_LOCK" 2>/dev/null || rmdir "$RELAY_LOCK" 2>/dev/null || true; }
 
 read_prompt() {
   # Same-origin content: templates/RELAY-CONTRACT.md mirrors this prompt.
